@@ -1,0 +1,2110 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>V2M Licitações - Sistema Completo + Juros Compostos</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #000000;
+            color: #e0e0e0;
+            padding: 15px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .header {
+            background: #0a0a0a;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+            border: 1px solid #2a2a2a;
+            position: relative;
+        }
+        .header h1 {
+            color: #a78bfa;
+            font-size: 1.8rem;
+        }
+        .header p {
+            color: #aaaaaa;
+        }
+
+        /* Botão Sanduíche */
+        .menu-toggle {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: #7c3aed;
+            border: none;
+            width: 42px;
+            height: 42px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 5px;
+            z-index: 100;
+        }
+        .menu-toggle span {
+            width: 22px;
+            height: 3px;
+            background: #000000;
+            border-radius: 3px;
+            transition: all 0.3s;
+        }
+
+        /* Gaveta lateral */
+        .drawer {
+            position: fixed;
+            top: 0;
+            left: -280px;
+            width: 280px;
+            height: 100vh;
+            background: #0a0a0a;
+            border-right: 1px solid #2a2a2a;
+            z-index: 1000;
+            transition: left 0.3s ease;
+            padding-top: 70px;
+            overflow-y: auto;
+            box-shadow: 4px 0 20px rgba(0,0,0,0.8);
+        }
+        .drawer.open {
+            left: 0;
+        }
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 999;
+            display: none;
+        }
+        .overlay.active {
+            display: block;
+        }
+        .drawer-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 24px;
+            margin: 4px 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 600;
+            color: #cccccc;
+        }
+        .drawer-item:hover {
+            background: #1f1f1f;
+        }
+        .drawer-item.active {
+            background: #7c3aed;
+            color: #ffffff;
+        }
+
+        .tabs {
+            display: none;
+        }
+        .tab-pane {
+            display: none;
+        }
+        .tab-pane.active {
+            display: block;
+        }
+
+        .card {
+            background: #0a0a0a;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid #2a2a2a;
+        }
+        .card-title {
+            color: #a78bfa;
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            border-left: 4px solid #7c3aed;
+            padding-left: 12px;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+        input, select, textarea {
+            background: #151515;
+            border: 1px solid #2a2a2a;
+            padding: 8px 12px;
+            border-radius: 6px;
+            color: #f0f0f0;
+            width: 100%;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #7c3aed;
+        }
+        button {
+            background: #7c3aed;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            color: #ffffff;
+            font-weight: bold;
+            cursor: pointer;
+            margin-right: 8px;
+            margin-top: 5px;
+        }
+        button:hover {
+            background: #8b5cf6;
+        }
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        .btn-secondary {
+            background: #2a2a2a;
+            color: white;
+        }
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        .btn-info {
+            background: #17a2b8;
+            color: white;
+        }
+        .table-container {
+            overflow-x: auto;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+        }
+        th, td {
+            padding: 8px;
+            text-align: left;
+            border-bottom: 1px solid #2a2a2a;
+        }
+        th {
+            color: #a78bfa;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+        }
+        .status-pendente {
+            background: #ffc107;
+            color: #1a1f2a;
+        }
+        .status-ganho {
+            background: #28a745;
+            color: white;
+        }
+        .status-perdido {
+            background: #6c757d;
+            color: white;
+        }
+        .dashboard-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: #0a0a0a;
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            border-left: 4px solid #7c3aed;
+        }
+        .stat-number {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #a78bfa;
+        }
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #888;
+        }
+        .total {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #a78bfa;
+            text-align: right;
+            margin-top: 15px;
+        }
+        .item-row {
+            background: #151515;
+            padding: 10px;
+            margin-bottom: 5px;
+            border-radius: 6px;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.95);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-content {
+            background: #0a0a0a;
+            border-radius: 12px;
+            padding: 20px;
+            width: 90%;
+            max-width: 500px;
+            border: 1px solid #7c3aed;
+        }
+        .csv-input-area {
+            background: #0a0a0a;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            border: 1px solid #2a2a2a;
+        }
+        .csv-input-area textarea {
+            font-family: monospace;
+            font-size: 11px;
+            height: 150px;
+        }
+        hr {
+            border-color: #2a2a2a;
+            margin: 15px 0;
+        }
+        .info-text {
+            font-size: 0.8rem;
+            color: #aaa;
+            margin-top: 5px;
+        }
+        .extrator-result {
+            background: #0a0a0a;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+        .calculadora-panel {
+            background: #0a0a0a;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 1px solid #2a2a2a;
+        }
+        .calculadora-panel h4 {
+            color: #a78bfa;
+            margin-bottom: 12px;
+            font-size: 1rem;
+        }
+        .calc-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+        .calc-row label {
+            min-width: 100px;
+            font-size: 0.8rem;
+            color: #a78bfa;
+        }
+        .calc-row input {
+            width: 100px;
+            padding: 6px 10px;
+        }
+        .preco-calculado {
+            background: #151515;
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin-top: 10px;
+            font-size: 0.85rem;
+            color: #a78bfa;
+        }
+
+        /* Fluxo de Caixa - abas internas */
+        .fluxo-interno-tabs {
+            display: flex;
+            gap: 8px;
+            border-bottom: 1px solid #2a2a2a;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .fluxo-tab-btn {
+            background: transparent;
+            border: none;
+            padding: 10px 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #cccccc;
+            cursor: pointer;
+            border-radius: 8px 8px 0 0;
+            transition: all 0.2s;
+            margin: 0;
+        }
+        .fluxo-tab-btn:hover {
+            background: #1f1f1f;
+            color: #a78bfa;
+        }
+        .fluxo-tab-btn.active {
+            background: #7c3aed;
+            color: #ffffff;
+        }
+        .fluxo-tab-pane {
+            display: none;
+            animation: fadeIn 0.2s ease;
+        }
+        .fluxo-tab-pane.active {
+            display: block;
+        }
+
+        .resumo-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .resumo-card {
+            background: #0a0a0a;
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            border-left: 4px solid #7c3aed;
+        }
+        .resumo-valor {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #a78bfa;
+            margin-bottom: 5px;
+        }
+        .resumo-label {
+            font-size: 0.7rem;
+            color: #aaaaaa;
+            text-transform: uppercase;
+        }
+        .positivo {
+            color: #28a745;
+        }
+        .negativo {
+            color: #dc3545;
+        }
+        .table-responsive {
+            overflow-x: auto;
+        }
+        .valor {
+            text-align: right;
+        }
+        .delete-btn {
+            background: #dc3545;
+            border: none;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            cursor: pointer;
+            color: white;
+        }
+
+        /* Simulador de Parceria - abas internas */
+        .simulador-interno-tabs {
+            display: flex;
+            gap: 8px;
+            border-bottom: 1px solid #2a2a2a;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .simulador-tab-btn {
+            background: transparent;
+            border: none;
+            padding: 10px 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #cccccc;
+            cursor: pointer;
+            border-radius: 8px 8px 0 0;
+            transition: all 0.2s;
+            margin: 0;
+        }
+        .simulador-tab-btn:hover {
+            background: #1f1f1f;
+            color: #a78bfa;
+        }
+        .simulador-tab-btn.active {
+            background: #7c3aed;
+            color: #ffffff;
+        }
+        .simulador-tab-pane {
+            display: none;
+            animation: fadeIn 0.2s ease;
+        }
+        .simulador-tab-pane.active {
+            display: block;
+        }
+        .input-group {
+            margin-bottom: 20px;
+        }
+        .input-group label {
+            display: block;
+            color: #a78bfa;
+            font-size: 0.85rem;
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+        .result-area {
+            background: #151515;
+            border-radius: 20px;
+            padding: 20px;
+            margin-top: 24px;
+        }
+        .result-line {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            font-size: 0.9rem;
+            border-bottom: 1px solid #2a2a2a;
+        }
+        .result-line:last-child {
+            border-bottom: none;
+        }
+        .result-label {
+            font-weight: 600;
+            color: #cccccc;
+        }
+        .result-value {
+            font-weight: 800;
+            color: #a78bfa;
+            font-size: 1rem;
+        }
+        .total-line {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 2px solid #7c3aed;
+        }
+        .total-line .result-value {
+            font-size: 1.2rem;
+            color: #a78bfa;
+        }
+        .negociacao-card {
+            background: #151515;
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 16px;
+            border-left: 4px solid #7c3aed;
+        }
+        .negociacao-titulo {
+            color: #a78bfa;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .negociacao-resposta {
+            color: #e0e0e0;
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
+        .negociacao-dica {
+            background: #0a0a0a;
+            border-radius: 12px;
+            padding: 8px 12px;
+            margin-top: 8px;
+            font-size: 0.75rem;
+            color: #a78bfa;
+        }
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.8rem;
+            color: #ccc;
+        }
+        .faq-item {
+            margin-bottom: 24px;
+            border-bottom: 1px solid #2a2a2a;
+        }
+        .faq-question {
+            font-weight: bold;
+            color: #a78bfa;
+            margin-bottom: 10px;
+        }
+        .faq-answer {
+            background: #7c3aed;
+            color: #fff;
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+        .btn-fechar {
+            background: #28a745;
+            color: white;
+        }
+        .btn-fechar:hover {
+            background: #34ce57;
+        }
+        .note {
+            font-size: 0.7rem;
+            color: #6a7295;
+            text-align: center;
+            margin-top: 16px;
+        }
+        .password-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.95);
+            z-index: 2000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .password-box {
+            background: #0a0a0a;
+            border-radius: 24px;
+            padding: 30px;
+            text-align: center;
+            border: 1px solid #7c3aed;
+            max-width: 350px;
+            width: 90%;
+        }
+        .password-box h3 {
+            color: #a78bfa;
+            margin-bottom: 20px;
+        }
+        .password-box input {
+            background: #151515;
+            border: 1px solid #2a2a2a;
+            border-radius: 16px;
+            padding: 12px;
+            color: #f0f0f0;
+            width: 100%;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        .password-box button {
+            background: #7c3aed;
+            margin-top: 0;
+            width: auto;
+            padding: 10px 25px;
+        }
+        .password-box .error-msg {
+            color: #ff6666;
+            margin-top: 10px;
+            font-size: 0.85rem;
+        }
+        .password-box .timer-msg {
+            color: #a78bfa;
+            margin-top: 10px;
+            font-size: 0.8rem;
+        }
+
+        /* Calculadora de Juros Compostos */
+        .juros-title-highlight {
+            display: inline-block;
+            background: linear-gradient(120deg, rgba(124, 58, 237, 0.3) 0%, rgba(124, 58, 237, 0.6) 100%);
+            padding: 6px 18px;
+            border-radius: 30px;
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #a78bfa;
+            margin-bottom: 8px;
+        }
+        .juros-sub {
+            color: #8d93b0;
+            border-left: 3px solid #7c3aed;
+            padding-left: 12px;
+            margin-bottom: 20px;
+            font-size: 0.8rem;
+        }
+        .double-select {
+            display: flex;
+            gap: 8px;
+        }
+        .double-select .input-wrapper {
+            flex: 1;
+        }
+        .currency-sign, .percent-sign {
+            color: #8d93b0;
+            margin-right: 6px;
+        }
+        .percent-sign {
+            margin-left: 6px;
+            margin-right: 0;
+        }
+        .input-wrapper {
+            display: flex;
+            align-items: center;
+            background-color: #151515;
+            border-radius: 16px;
+            border: 1px solid #2a2a2a;
+            padding: 2px 12px;
+        }
+        .input-wrapper:focus-within {
+            border-color: #7c3aed;
+        }
+        .juros-card {
+            background: #151515;
+            border-radius: 20px;
+            padding: 16px 20px;
+            flex: 1;
+            border: 1px solid #2a2a2a;
+        }
+        .juros-card .card-label {
+            font-size: 0.7rem;
+            color: #8d93b0;
+            text-transform: uppercase;
+        }
+        .juros-card .card-value {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #a78bfa;
+        }
+        .table-wrapper {
+            overflow-x: auto;
+            border-radius: 16px;
+            background: #0f1117;
+            border: 1px solid #2a2a2a;
+            max-height: 400px;
+            overflow-y: auto;
+            position: relative;
+        }
+        .table-wrapper th {
+            position: sticky;
+            top: 0;
+            background-color: #1e212b;
+            z-index: 10;
+        }
+        .highlight {
+            color: #a78bfa;
+            font-weight: 500;
+        }
+        .resumo-cards {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(5px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Botão Sanduíche -->
+<button class="menu-toggle" id="menuToggle">
+    <span></span>
+    <span></span>
+    <span></span>
+</button>
+
+<!-- Gaveta lateral -->
+<div class="drawer" id="drawer">
+    <div class="drawer-item active" data-tab="orcamentos">📄 Orçamentos</div>
+    <div class="drawer-item" data-tab="dashboard">📊 Dashboard</div>
+    <div class="drawer-item" data-tab="produtos">📦 Produtos</div>
+    <div class="drawer-item" data-tab="clientes">👥 Clientes</div>
+    <div class="drawer-item" data-tab="fornecedores">🏭 Fornecedores</div>
+    <div class="drawer-item" data-tab="empresa">🏢 Empresa</div>
+    <div class="drawer-item" data-tab="fluxocaixa">💰 Fluxo de Caixa</div>
+    <div class="drawer-item" data-tab="parceria">🤝 Simulador de Parceria</div>
+    <div class="drawer-item" data-tab="parceiros">👥 Parceiros</div>
+    <div class="drawer-item" data-tab="extrator">📑 Extrator PDF</div>
+    <div class="drawer-item" data-tab="backup">⚙️ Backup</div>
+</div>
+
+<!-- Overlay -->
+<div class="overlay" id="overlay"></div>
+
+<div class="container">
+    <div class="header">
+        <h1>🏷️ V2M Licitações - Sistema Completo</h1>
+        <p>Produtos | Clientes | Fornecedores | Orçamentos | Fluxo de Caixa | Simulador | Parceiros | Extrator | Backup</p>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn" data-tab="dashboard">📊 Dashboard</button>
+        <button class="tab-btn" data-tab="empresa">🏢 Empresa</button>
+        <button class="tab-btn" data-tab="produtos">📦 Produtos</button>
+        <button class="tab-btn" data-tab="clientes">👥 Clientes</button>
+        <button class="tab-btn" data-tab="fornecedores">🏭 Fornecedores</button>
+        <button class="tab-btn active" data-tab="orcamentos">📄 Orçamentos</button>
+        <button class="tab-btn" data-tab="fluxocaixa">💰 Fluxo de Caixa</button>
+        <button class="tab-btn" data-tab="parceria">🤝 Simulador de Parceria</button>
+        <button class="tab-btn" data-tab="parceiros">👥 Parceiros</button>
+        <button class="tab-btn" data-tab="extrator">📑 Extrator PDF</button>
+        <button class="tab-btn" data-tab="backup">⚙️ Backup</button>
+    </div>
+
+    <!-- DASHBOARD (CORRIGIDO) -->
+    <div id="dashboard" class="tab-pane">
+        <div class="card">
+            <div class="card-title">📊 Painel de Controle</div>
+            <div id="stats-container" class="dashboard-stats">
+                <div class="stat-card"><div class="stat-number">0</div><div>Total</div></div>
+                <div class="stat-card"><div class="stat-number">0</div><div>Ganhos</div></div>
+                <div class="stat-card"><div class="stat-number">0</div><div>Perdidos</div></div>
+                <div class="stat-card"><div class="stat-number">0</div><div>Pendentes</div></div>
+                <div class="stat-card"><div class="stat-number">R$ 0,00</div><div>Faturado</div></div>
+            </div>
+            <p class="info-text">📌 Os números acima são atualizados automaticamente conforme você cadastra e gerencia orçamentos.</p>
+        </div>
+    </div>
+
+    <!-- Empresa -->
+    <div id="empresa" class="tab-pane">
+        <div class="card">
+            <div class="card-title">🏢 Minha Empresa</div>
+            <div class="form-grid">
+                <input type="text" id="emp-razao" placeholder="Razão Social *">
+                <input type="text" id="emp-cnpj" placeholder="CNPJ *">
+                <input type="text" id="emp-endereco" placeholder="Endereço">
+                <input type="text" id="emp-telefone" placeholder="Telefone">
+                <input type="email" id="emp-email" placeholder="E-mail">
+                <input type="text" id="emp-pix" placeholder="Chave Pix (CNPJ/CPF/Email)">
+            </div>
+            <button onclick="salvarEmpresa()">💾 Salvar</button>
+            <button onclick="carregarEmpresa()" class="btn-secondary">🔄 Carregar</button>
+        </div>
+    </div>
+
+    <!-- Produtos -->
+    <div id="produtos" class="tab-pane">
+        <div class="card">
+            <div class="card-title">➕ Novo Produto</div>
+            <div class="form-grid">
+                <input type="text" id="prod-codigo" placeholder="Código *">
+                <input type="text" id="prod-descricao" placeholder="Descrição *">
+                <input type="text" id="prod-unidade" placeholder="Unidade (UN/CX/PCT)" value="UN">
+                <input type="text" id="prod-preco" placeholder="Preço (R$) *">
+                <input type="text" id="prod-marca" placeholder="Marca">
+                <select id="prod-categoria">
+                    <option value="Outros">Outros</option>
+                    <option value="Papelaria">Papelaria</option>
+                    <option value="Eletrônicos">Eletrônicos</option>
+                    <option value="Ferramentas">Ferramentas</option>
+                    <option value="Limpeza">Limpeza</option>
+                    <option value="Pintura">Pintura</option>
+                    <option value="Ar-Condicionado">Ar-Condicionado</option>
+                    <option value="Móveis">Móveis</option>
+                </select>
+                <input type="text" id="prod-peso" placeholder="Peso (kg)">
+                <textarea id="prod-especificacoes" rows="2" placeholder="Especificações técnicas"></textarea>
+            </div>
+            <button onclick="adicionarProduto()">💾 Salvar</button>
+            <button onclick="carregarProdutos()" class="btn-secondary">🔄 Atualizar</button>
+            <button onclick="exportarProdutosCSV()" class="btn-info">📤 Exportar CSV</button>
+        </div>
+        <div class="csv-input-area">
+            <div class="card-title">📥 Importar Produtos via CSV</div>
+            <p style="font-size:0.8rem; margin-bottom:10px;">
+                <strong>✅ Se o código já existir, o produto será ATUALIZADO.</strong><br>
+                Formato aceito: código,descrição,unidade,preço,marca,categoria,peso,especificações<br>
+                <strong>O sistema identifica automaticamente qualquer formato de CSV!</strong>
+            </p>
+            <textarea id="csv-import-text" placeholder="Cole seu CSV aqui..."></textarea>
+            <div style="margin-top:10px;">
+                <button onclick="importarCSVTexto()" class="btn-success">📋 Importar CSV</button>
+                <button onclick="document.getElementById('import-csv-file').click()" class="btn-info">📁 Importar Arquivo CSV</button>
+                <input type="file" id="import-csv-file" accept=".csv" style="display:none" onchange="importarCSVArquivo(event)">
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title">📋 Lista de Produtos</div>
+            <input type="text" id="search-prod" placeholder="🔍 Buscar..." style="margin-bottom:10px" onkeyup="buscarProdutos()">
+            <div class="table-container" id="lista-produtos-container"><div class="loading">Carregando...</div></div>
+        </div>
+    </div>
+
+    <!-- Clientes -->
+    <div id="clientes" class="tab-pane">
+        <div class="card">
+            <div class="card-title">➕ Novo Cliente</div>
+            <div class="form-grid">
+                <input type="text" id="cli-nome" placeholder="Nome do Órgão/Cliente *">
+                <input type="text" id="cli-cnpj" placeholder="CNPJ">
+                <input type="text" id="cli-contato" placeholder="Contato">
+                <input type="text" id="cli-endereco" placeholder="Endereço">
+            </div>
+            <button onclick="adicionarCliente()">💾 Salvar</button>
+            <button onclick="carregarClientes()" class="btn-secondary">🔄 Atualizar</button>
+        </div>
+        <div class="card">
+            <div class="card-title">📋 Clientes</div>
+            <div class="table-container" id="lista-clientes-container"><div class="loading">Carregando...</div></div>
+        </div>
+    </div>
+
+    <!-- Fornecedores -->
+    <div id="fornecedores" class="tab-pane">
+        <div class="card">
+            <div class="card-title">🏭 Novo Fornecedor</div>
+            <div class="form-grid">
+                <input type="text" id="forn-nome" placeholder="Nome / Razão Social *">
+                <input type="text" id="forn-cnpj" placeholder="CNPJ">
+                <input type="text" id="forn-contato" placeholder="Contato">
+                <input type="text" id="forn-telefone" placeholder="Telefone">
+                <input type="text" id="forn-produtos" placeholder="Produtos que fornece (códigos)">
+                <textarea id="forn-obs" rows="2" placeholder="Observações"></textarea>
+            </div>
+            <button onclick="adicionarFornecedor()">💾 Salvar</button>
+            <button onclick="carregarFornecedores()" class="btn-secondary">🔄 Atualizar</button>
+        </div>
+        <div class="card">
+            <div class="card-title">📋 Fornecedores</div>
+            <div class="table-container" id="lista-fornecedores-container"><div class="loading">Carregando...</div></div>
+        </div>
+    </div>
+
+    <!-- ORÇAMENTOS (principal) -->
+    <div id="orcamentos" class="tab-pane active">
+        <div class="card">
+            <div class="card-title">📝 Novo Orçamento</div>
+            <div class="calculadora-panel">
+                <h4>🧮 Calculadora de Preços (Impostos e Margens)</h4>
+                <div class="calc-row">
+                    <label>💰 ICMS (%):</label>
+                    <input type="number" id="calc-icms" value="18" step="0.5">
+                    <label>📊 Outros tributos (%):</label>
+                    <input type="number" id="calc-outros" value="4.5" step="0.5">
+                    <label>📈 Margem de lucro padrão (%):</label>
+                    <input type="number" id="calc-margem" value="30" step="1">
+                    <label>🚚 Frete padrão (R$):</label>
+                    <input type="number" id="calc-frete" value="0" step="0.5">
+                </div>
+                <div class="preco-calculado" id="preco-calculado-info">
+                    ⚡ Alíquota total: 22.5% | Fórmula: PV = (Custo+Frete) / (1 - (Margem+ICMS+Outros)/100)
+                </div>
+            </div>
+            <div class="form-grid">
+                <select id="orc-cliente"><option value="">-- Selecione o cliente --</option></select>
+                <input type="text" id="orc-edital" placeholder="Edital/Processo">
+                <input type="number" id="orc-validade" placeholder="Validade (dias)" value="30">
+                <input type="text" id="orc-pagamento" placeholder="Condições de pagamento">
+                <textarea id="orc-obs" rows="2" placeholder="Observações"></textarea>
+            </div>
+            <button onclick="abrirModalProdutos()">➕ Adicionar Produto (com cálculo)</button>
+            <div id="itens-orcamento" style="margin-top: 15px;"></div>
+            <div class="total" id="total-orcamento">Total: R$ 0,00</div>
+            <div style="margin-top: 15px;">
+                <button onclick="salvarOrcamento()" class="btn-success">💾 Salvar Orçamento</button>
+                <button onclick="gerarPDF()" class="btn-info">📄 Gerar PDF</button>
+                <button onclick="limparOrcamento()" class="btn-secondary">🗑️ Limpar</button>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title">📋 Histórico de Orçamentos</div>
+            <div class="table-container" id="lista-orcamentos-container"><div class="loading">Carregando...</div></div>
+        </div>
+    </div>
+
+    <!-- FLUXO DE CAIXA com abas internas -->
+    <div id="fluxocaixa" class="tab-pane">
+        <div class="card">
+            <div class="card-title">💰 Fluxo de Caixa</div>
+            <div class="fluxo-interno-tabs">
+                <button class="fluxo-tab-btn active" data-fluxo-tab="controle">📊 Controle Financeiro</button>
+                <button class="fluxo-tab-btn" data-fluxo-tab="juros">📈 Juros Compostos</button>
+            </div>
+
+            <!-- Aba Controle Financeiro -->
+            <div id="controle" class="fluxo-tab-pane active">
+                <div class="resumo-grid">
+                    <div class="resumo-card"><div class="resumo-valor" id="totalEntrada">R$ 0,00</div><div class="resumo-label">Total Entradas</div></div>
+                    <div class="resumo-card"><div class="resumo-valor" id="totalSaida">R$ 0,00</div><div class="resumo-label">Total Saídas</div></div>
+                    <div class="resumo-card"><div class="resumo-valor" id="saldoAtual">R$ 0,00</div><div class="resumo-label">Saldo Atual</div></div>
+                </div>
+                <div class="card-title" style="margin-top: 15px;">➕ Nova Movimentação</div>
+                <div class="form-grid">
+                    <div><label>📅 Data</label><input type="date" id="movData" value=""></div>
+                    <div><label>💰 Tipo</label><select id="movTipo"><option value="entrada">✅ Entrada (Receita)</option><option value="saida">📤 Saída (Despesa)</option></select></div>
+                    <div><label>🏷️ Categoria</label><select id="movCategoria"><option>Certificado Digital</option><option>Curso/Treinamento</option><option>Sistema/Software</option><option>Infraestrutura</option><option>Marketing/Divulgação</option><option>Reserva Pessoal</option><option>Devolução Esposa</option><option>Licitação (Investimento)</option><option>Outros</option></select></div>
+                    <div><label>💵 Valor (R$)</label><input type="number" id="movValor" step="0.01" placeholder="0,00"></div>
+                    <div><label>📝 Descrição</label><input type="text" id="movDesc" placeholder="Ex: Certificado Digital A3"></div>
+                </div>
+                <button id="addMovBtn">➕ Adicionar Movimentação</button>
+                <div class="card-title" style="margin-top: 20px;">📋 Histórico de Movimentações</div>
+                <div class="table-responsive">
+                    <table id="movTable">
+                        <thead><tr><th>Data</th><th>Tipo</th><th>Categoria</th><th>Descrição</th><th>Valor</th><th>Ações</th></tr></thead>
+                        <tbody id="movBody"><tr><td colspan="6" style="text-align:center;">Carregando...</td></tr></tbody>
+                    </table>
+                </div>
+                <div class="card-title">📝 Plano de Ação</div>
+                <div style="font-size:0.85rem; padding:10px;">🎯 Metas: Certificado Digital A3, reserva operacional, prospecção de parceiros. Invista primeiro em ferramentas essenciais.</div>
+            </div>
+
+            <!-- Aba Juros Compostos -->
+            <div id="juros" class="fluxo-tab-pane">
+                <span class="juros-title-highlight">📈 Juros Compostos</span>
+                <div class="juros-sub">💰 Simulação detalhada mês a mês — com aportes e tabela evoluída</div>
+                <div class="form-grid">
+                    <div class="input-group">
+                        <label>💵 Valor inicial</label>
+                        <div class="input-wrapper"><span class="currency-sign">R$</span><input type="number" id="jurosValorInicial" value="1000" step="100"></div>
+                    </div>
+                    <div class="input-group">
+                        <label>➕ Aporte mensal</label>
+                        <div class="input-wrapper"><span class="currency-sign">R$</span><input type="number" id="jurosAporteMensal" value="150" step="50"></div>
+                    </div>
+                    <div class="input-group">
+                        <label>📊 Taxa de juros</label>
+                        <div class="double-select">
+                            <div class="input-wrapper"><input type="number" id="jurosTaxa" value="1.2" step="0.1"><span class="percent-sign">%</span></div>
+                            <div class="input-wrapper"><select id="jurosPeriodicidadeTaxa"><option value="mensal">ao mês</option><option value="anual">ao ano</option></select></div>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>⏱️ Período</label>
+                        <div class="double-select">
+                            <div class="input-wrapper"><input type="number" id="jurosPeriodoValor" value="12" step="1"></div>
+                            <div class="input-wrapper"><select id="jurosPeriodicidadePeriodo"><option value="meses">meses</option><option value="anos">anos</option></select></div>
+                        </div>
+                    </div>
+                </div>
+                <div><button id="jurosCalcularBtn">🧮 Calcular e gerar tabela</button></div>
+                <div class="resumo-cards" style="margin-top: 20px;">
+                    <div class="juros-card"><div class="card-label">Montante final</div><div class="card-value" id="jurosMontanteFinal">R$ 0,00</div></div>
+                    <div class="juros-card"><div class="card-label">Total investido</div><div class="card-value" id="jurosTotalInvestido">R$ 0,00</div></div>
+                    <div class="juros-card"><div class="card-label">Juros totais</div><div class="card-value" id="jurosJurosTotais">R$ 0,00</div></div>
+                </div>
+                <div class="table-wrapper">
+                    <table id="jurosTabela">
+                        <thead><tr><th>Mês</th><th>Saldo inicial (R$)</th><th>Juros do mês (R$)</th><th>Aporte (R$)</th><th>Saldo final (R$)</th></tr></thead>
+                        <tbody><tr><td colspan="5">Preencha e clique em Calcular</td></tr></tbody>
+                    </table>
+                </div>
+                <div class="note">📌 Simulação mensal — taxas proporcionais convertidas automaticamente. Cabeçalho fixo na tabela.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SIMULADOR DE PARCERIA -->
+    <div id="parceria" class="tab-pane">
+        <div class="card">
+            <div class="card-title">🤝 Simulador de Parceria</div>
+            <div class="simulador-interno-tabs">
+                <button class="simulador-tab-btn active" data-simulador-tab="simuladorP">💰 Simulador</button>
+                <button class="simulador-tab-btn" data-simulador-tab="negociacaoP">🤝 Negociação</button>
+                <button class="simulador-tab-btn" data-simulador-tab="faqP">❓ Perguntas</button>
+                <button class="simulador-tab-btn" data-simulador-tab="obsP">📝 Observações</button>
+            </div>
+            <div id="simuladorP" class="simulador-tab-pane active">
+                <div class="input-group"><label>💰 Valor total do contrato (R$)</label><input type="text" id="valorContrato" class="money-input" value="100.000,00"></div>
+                <div class="input-group"><label>🏭 Custo total dos produtos (R$)</label><input type="text" id="custoProduto" class="money-input" value="70.000,00"></div>
+                <div class="input-group"><label>🎯 Modelo de parceria</label><select id="comissaoSelect"><option value="5">5% de comissão - Fixo R$ 2.800</option><option value="8">8% de comissão - Fixo R$ 2.800</option><option value="10" selected>10% de comissão - Fixo R$ 2.500</option><option value="15">15% de comissão - Fixo R$ 2.500</option><option value="20">20% de comissão - Fixo R$ 2.500</option><option value="50">50% de comissão - Fixo R$ 1.000 (Exclusiva / Só Comissão)</option></select></div>
+                <div class="result-area" id="resultAreaParceria">
+                    <div class="result-line"><span class="result-label">📦 LUCRO TOTAL DO CONTRATO:</span><span class="result-value">R$ 30.000,00</span></div>
+                    <div class="result-line"><span class="result-label">🏢 PARCEIRO (90% do lucro):</span><span class="result-value">R$ 24.500,00</span></div>
+                    <div class="result-line"><span class="result-label">💰 FIXO MENSAL (V2M):</span><span class="result-value">R$ 2.500,00</span></div>
+                    <div class="result-line"><span class="result-label">📈 COMISSÃO (10% do lucro):</span><span class="result-value">R$ 3.000,00</span></div>
+                    <div class="result-line total-line"><span class="result-label">🚀 TOTAL V2M (Fixo + Comissão):</span><span class="result-value">R$ 5.500,00</span></div>
+                </div>
+                <button id="simularParceriaBtn">🔄 SIMULAR</button>
+                <button id="fecharNegocioBtn" class="btn-fechar">📋 FECHAR NEGÓCIO</button>
+            </div>
+            <div id="negociacaoP" class="simulador-tab-pane">
+                <div id="negociacaoContent" style="display:none;">
+                    <div class="negociacao-card"><div class="negociacao-titulo">🎯 PASSO 1 - ABERTURA (FORÇA)</div><div class="negociacao-resposta">"Eu sugiro R$ 3.000,00 fixos + 10% de comissão sobre os contratos que a gente vencer."</div><div class="negociacao-dica">💡 Comece alto para ter margem de negociação</div></div>
+                    <div class="negociacao-card"><div class="negociacao-titulo">⚡ PASSO 2 - SE ELE PEDIR PARA REDUZIR</div><div class="negociacao-resposta">"Posso reduzir um pouco, mas não muito. Consigo fazer por R$ 2.800,00 fixos + 8% de comissão. Esse é o meu limite para conseguir me dedicar 100% e trazer resultado para você. Fechamos?"</div><div class="negociacao-dica">💡 Mostre que está fazendo um esforço, mas não aceite menos</div></div>
+                    <div class="negociacao-card"><div class="negociacao-titulo">🛡️ PASSO 3 - SE ELE APERTAR MUITO</div><div class="negociacao-resposta">"Aí não consigo, amigo. Com menos que isso, não fecha para mim porque tenho esposa e filho. Se for o caso, podemos tentar um modelo só de comissão: R$ 1.000,00 fixos + 30% do lucro. Assim você só paga o fixo básico e a comissão quando eu trouxer contrato. O que é melhor para você?"</div><div class="negociacao-dica">💡 Mostre sua necessidade e ofereça alternativa com fixo reduzido</div></div>
+                    <div class="negociacao-card"><div class="negociacao-titulo">📊 TABELA DE REFERÊNCIA</div><div class="info-row"><span>🔹 Comissão 5%</span><span>Fixo R$ 2.800</span><span>⚡ Mínima</span></div><div class="info-row"><span>🔹 Comissão 8%</span><span>Fixo R$ 2.800</span><span>⚡⚡ Baixa</span></div><div class="info-row"><span>🔹 Comissão 10%</span><span>Fixo R$ 2.500</span><span>⚡⚡⚡ Média</span></div><div class="info-row"><span>🔹 Comissão 15%</span><span>Fixo R$ 2.500</span><span>⚡⚡⚡⚡ Alta</span></div><div class="info-row"><span>🔹 Comissão 20%</span><span>Fixo R$ 2.500</span><span>⚡⚡⚡⚡⚡ Máxima</span></div><div class="info-row"><span>🔥 Comissão 50%</span><span>Fixo R$ 1.000</span><span>🎯 Exclusiva</span></div><div class="negociacao-dica">💡 Para contratos acima de R$ 100.000, o modelo de 50% + R$ 1.000 é o mais vantajoso!</div></div>
+                </div>
+                <div id="negociacaoBloqueioMsg" style="text-align:center; padding:20px; color:#a78bfa;">🔒 Conteúdo protegido. Clique na aba "Negociação" no menu superior para acessar.</div>
+            </div>
+            <div id="faqP" class="simulador-tab-pane">
+                <div class="faq-item"><div class="faq-question">🔹 Como sei que o contrato é garantido?</div><div class="faq-answer">O contrato é com o governo (União, Estado ou Município). O pagamento é garantido por lei, com prazo máximo de 28 dias.</div></div>
+                <div class="faq-item"><div class="faq-question">🔹 Quando a V2M recebe a comissão?</div><div class="faq-answer">A comissão é paga SOMENTE quando o governo pagar. A V2M só ganha se você ganhar.</div></div>
+                <div class="faq-item"><div class="faq-question">🔹 Quem faz a entrega dos produtos?</div><div class="faq-answer">A entrega é realizada pelo parceiro (lojista).</div></div>
+                <div class="faq-item"><div class="faq-question">🔹 O que é o modelo "Só Comissão" (50% + R$ 1.000)?</div><div class="faq-answer">Realizar o cadastro no SICAF + 1 participação de disputa.</div></div>
+                <div class="faq-item"><div class="faq-question">🔹 Posso ter exclusividade?</div><div class="faq-answer">Não.</div></div>
+            </div>
+            <div id="obsP" class="simulador-tab-pane">
+                <textarea id="observacoesParceria" placeholder="Anote aqui os combinados, valores ajustados, prazos..."></textarea>
+                <div class="note">✓ Anotações salvas automaticamente no navegador</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PARCEIROS -->
+    <div id="parceiros" class="tab-pane">
+        <div class="card">
+            <div class="card-title">➕ Novo Parceiro</div>
+            <div class="form-grid">
+                <input type="text" id="parc-empresa" placeholder="Empresa / Razão Social *">
+                <input type="text" id="parc-nome" placeholder="Nome do Parceiro *">
+                <input type="text" id="parc-telefone" placeholder="Telefone">
+                <input type="email" id="parc-email" placeholder="E-mail">
+                <input type="text" id="parc-cnpj" placeholder="CNPJ">
+                <input type="text" id="parc-endereco" placeholder="Endereço">
+            </div>
+            <div class="card-title" style="margin-top:15px;">📋 Plano Acordado (negociável)</div>
+            <div class="form-grid">
+                <select id="parc-plano">
+                    <option value="5">5% de comissão - Fixo R$ 2.800</option>
+                    <option value="8">8% de comissão - Fixo R$ 2.800</option>
+                    <option value="10" selected>10% de comissão - Fixo R$ 2.500</option>
+                    <option value="15">15% de comissão - Fixo R$ 2.500</option>
+                    <option value="20">20% de comissão - Fixo R$ 2.500</option>
+                    <option value="50">50% de comissão - Fixo R$ 1.000</option>
+                </select>
+                <div style="display: flex; gap: 8px;">
+                    <input type="number" id="parc-comissao-custom" placeholder="Comissão (%)" step="0.1" style="width: 50%;">
+                    <input type="number" id="parc-fixo-custom" placeholder="Fixo (R$)" step="0.01" style="width: 50%;">
+                </div>
+                <small class="info-text">Preencha os campos customizados para um plano fora do padrão. Deixe em branco para usar o plano selecionado.</small>
+            </div>
+            <button onclick="salvarParceiro()">💾 Salvar Parceiro</button>
+            <button onclick="carregarParceiros()" class="btn-secondary">🔄 Atualizar Lista</button>
+        </div>
+        <div class="card">
+            <div class="card-title">📋 Lista de Parceiros</div>
+            <div class="table-container" id="lista-parceiros-container"><div class="loading">Carregando...</div></div>
+        </div>
+    </div>
+
+    <!-- Extrator PDF -->
+    <div id="extrator" class="tab-pane">
+        <div class="card">
+            <div class="card-title">📑 Extrator de Atas / Editais</div>
+            <p>Carregue um PDF ou cole o texto do edital. O sistema extrai automaticamente produtos e informações.</p>
+            <input type="file" id="pdfUpload" accept=".pdf" style="margin:10px 0">
+            <button onclick="extrairPDF()" class="btn-info">📄 Extrair PDF</button>
+            <textarea id="ataTexto" rows="6" placeholder="Ou cole o texto da ata/edital aqui..." style="width:100%; margin:15px 0;"></textarea>
+            <button onclick="extrairDadosAta()" style="width:100%">🔍 Extrair do Texto</button>
+            <div id="resultadoExtrator" style="margin-top:15px;"></div>
+        </div>
+    </div>
+
+    <!-- Backup -->
+    <div id="backup" class="tab-pane">
+        <div class="card">
+            <div class="card-title">⚙️ Backup e Manutenção</div>
+            <p>Exporte todos os dados para um arquivo e restaure em outro computador.</p>
+            <button onclick="exportarBackup()" class="btn-info">📤 Exportar Backup (JSON)</button>
+            <button onclick="document.getElementById('restore-file').click()" class="btn-success">📥 Restaurar Backup</button>
+            <input type="file" id="restore-file" accept=".json" style="display:none" onchange="importarBackup(event)">
+            <hr>
+            <p><strong>Limpar Memória:</strong> Reseta o banco de dados. ⚠️ Apaga TODOS os dados!</p>
+            <button onclick="limparMemoria()" class="btn-danger">🧹 Limpar Memória (Reset)</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Produtos -->
+<div id="modal" class="modal">
+    <div class="modal-content">
+        <h3 style="color:#a78bfa;">Adicionar Produto</h3>
+        <input type="text" id="modal-search" placeholder="Buscar..." style="margin:10px 0" onkeyup="filtrarModal()">
+        <select id="modal-produto" style="width:100%; margin-bottom:10px;"></select>
+        <div class="calc-row" style="margin:10px 0;">
+            <label>Quantidade:</label>
+            <input type="number" id="modal-qtd" value="1" min="1" style="width:100px">
+            <label>Frete (R$):</label>
+            <input type="number" id="modal-frete" value="0" step="0.5" style="width:100px">
+            <label>Margem (%):</label>
+            <input type="number" id="modal-margem" value="30" step="1" style="width:80px">
+        </div>
+        <div id="modal-preco-calculado" style="background:#151515; padding:8px; border-radius:6px; margin:10px 0; font-size:0.85rem; color:#a78bfa;">Preço de venda calculado: R$ 0,00</div>
+        <button onclick="adicionarItem()" class="btn-success">Adicionar</button>
+        <button onclick="fecharModal()" class="btn-secondary">Cancelar</button>
+    </div>
+</div>
+
+<script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+    
+    let db = null;
+    let produtosCache = [];
+    let itensOrcamento = [];
+
+    // ==================== UTILITÁRIOS ====================
+    function formatarMoeda(valor) {
+        return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+    function formatarMoedaSimples(valor) {
+        return 'R$ ' + valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+    }
+    function mFormat(v) { return v.toLocaleString('pt-BR', { minimumFractionDigits: 2 }); }
+    function conv(v) { return parseFloat(v.toString().replace(/\./g, '').replace(',', '.')) || 0; }
+    function formatarData() { return new Date().toLocaleDateString('pt-BR'); }
+    function formatarDataValidade(dias) { let d = new Date(); d.setDate(d.getDate() + (parseInt(dias) || 30)); return d.toLocaleDateString('pt-BR'); }
+
+    // ==================== BANCO DE DADOS ====================
+    async function abrirDB() {
+        return new Promise((resolve, reject) => {
+            const req = indexedDB.open('V2M_Completo', 7);
+            req.onupgradeneeded = (e) => {
+                const d = e.target.result;
+                if (!d.objectStoreNames.contains('produtos')) d.createObjectStore('produtos', { keyPath: 'id', autoIncrement: true });
+                if (!d.objectStoreNames.contains('clientes')) d.createObjectStore('clientes', { keyPath: 'id', autoIncrement: true });
+                if (!d.objectStoreNames.contains('fornecedores')) d.createObjectStore('fornecedores', { keyPath: 'id', autoIncrement: true });
+                if (!d.objectStoreNames.contains('orcamentos')) d.createObjectStore('orcamentos', { keyPath: 'id', autoIncrement: true });
+                if (!d.objectStoreNames.contains('empresa')) d.createObjectStore('empresa', { keyPath: 'id', autoIncrement: true });
+                if (!d.objectStoreNames.contains('parceiros')) d.createObjectStore('parceiros', { keyPath: 'id', autoIncrement: true });
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    // ==================== EMPRESA ====================
+    async function salvarEmpresa() {
+        const data = {
+            razao: document.getElementById('emp-razao').value,
+            cnpj: document.getElementById('emp-cnpj').value,
+            endereco: document.getElementById('emp-endereco').value,
+            telefone: document.getElementById('emp-telefone').value,
+            email: document.getElementById('emp-email').value,
+            pix: document.getElementById('emp-pix').value
+        };
+        if (!data.razao) return alert('Preencha a Razão Social');
+        const tx = db.transaction(['empresa'], 'readwrite');
+        tx.objectStore('empresa').clear();
+        tx.objectStore('empresa').add(data);
+        tx.oncomplete = () => alert('Dados salvos!');
+    }
+    async function carregarEmpresa() {
+        const tx = db.transaction(['empresa'], 'readonly');
+        const req = tx.objectStore('empresa').getAll();
+        req.onsuccess = () => {
+            if (req.result.length) {
+                const d = req.result[0];
+                document.getElementById('emp-razao').value = d.razao || '';
+                document.getElementById('emp-cnpj').value = d.cnpj || '';
+                document.getElementById('emp-endereco').value = d.endereco || '';
+                document.getElementById('emp-telefone').value = d.telefone || '';
+                document.getElementById('emp-email').value = d.email || '';
+                document.getElementById('emp-pix').value = d.pix || '';
+            }
+        };
+    }
+
+    // ==================== PRODUTOS ====================
+    async function adicionarProduto() {
+        const p = {
+            codigo: document.getElementById('prod-codigo').value.trim(),
+            descricao: document.getElementById('prod-descricao').value.trim(),
+            unidade: document.getElementById('prod-unidade').value.trim(),
+            preco: conv(document.getElementById('prod-preco').value),
+            marca: document.getElementById('prod-marca').value.trim(),
+            categoria: document.getElementById('prod-categoria').value,
+            peso: parseFloat(document.getElementById('prod-peso').value) || 0,
+            especificacoes: document.getElementById('prod-especificacoes').value
+        };
+        if (!p.codigo || !p.descricao || p.preco <= 0) return alert('Preencha código, descrição e preço');
+        const tx = db.transaction(['produtos'], 'readwrite');
+        tx.objectStore('produtos').add(p);
+        tx.oncomplete = () => { alert('Produto salvo!'); limparFormProduto(); carregarProdutos(); };
+    }
+    function limparFormProduto() {
+        document.getElementById('prod-codigo').value = '';
+        document.getElementById('prod-descricao').value = '';
+        document.getElementById('prod-unidade').value = 'UN';
+        document.getElementById('prod-preco').value = '';
+        document.getElementById('prod-marca').value = '';
+        document.getElementById('prod-peso').value = '';
+        document.getElementById('prod-especificacoes').value = '';
+    }
+    async function carregarProdutos() {
+        const container = document.getElementById('lista-produtos-container');
+        container.innerHTML = '<div class="loading">Carregando...</div>';
+        const tx = db.transaction(['produtos'], 'readonly');
+        const req = tx.objectStore('produtos').getAll();
+        req.onsuccess = () => {
+            produtosCache = req.result || [];
+            buscarProdutos();
+            atualizarSelectProdutos();
+        };
+    }
+    function buscarProdutos() {
+        const term = document.getElementById('search-prod').value.toLowerCase();
+        let filtrados = produtosCache;
+        if (term) filtrados = filtrados.filter(p => (p.codigo || '').toLowerCase().includes(term) || (p.descricao || '').toLowerCase().includes(term) || (p.marca || '').toLowerCase().includes(term));
+        const container = document.getElementById('lista-produtos-container');
+        if (filtrados.length === 0) { container.innerHTML = '<div class="loading">Nenhum produto encontrado</div>'; return; }
+        let html = '<table><thead><tr><th>Código</th><th>Descrição</th><th>Un</th><th>Preço</th><th>Marca</th><th>Ações</th></tr></thead><tbody>';
+        filtrados.forEach(p => {
+            html += `<tr>
+                <td>${p.codigo}${p.descricao}${p.unidade || 'UN'}R$ ${mFormat(p.preco)}${p.marca || '-'}<button class="btn-danger" onclick="excluirProduto(${p.id})" style="padding:4px 8px;">🗑️</button>
+             `;
+        });
+        html += '</tbody></table>';
+        container.innerHTML = html;
+    }
+    async function excluirProduto(id) {
+        if (!confirm('Excluir produto?')) return;
+        const tx = db.transaction(['produtos'], 'readwrite');
+        tx.objectStore('produtos').delete(id);
+        tx.oncomplete = () => carregarProdutos();
+    }
+    function atualizarSelectProdutos() {
+        const sel = document.getElementById('modal-produto');
+        sel.innerHTML = '<option value="">-- Selecione --</option>';
+        produtosCache.forEach(p => {
+            sel.innerHTML += `<option value="${p.id}">${p.codigo} - ${p.descricao} (custo: R$ ${mFormat(p.preco)})</option>`;
+        });
+    }
+    function exportarProdutosCSV() {
+        let csv = "codigo,descricao,unidade,preco,marca,categoria,peso,especificacoes\n";
+        produtosCache.forEach(p => {
+            csv += `"${p.codigo}","${p.descricao}",${p.unidade || 'UN'},${p.preco},${p.marca || ''},${p.categoria || 'Outros'},${p.peso || 0},"${(p.especificacoes || '').replace(/"/g, '""')}"\n`;
+        });
+        const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `produtos_${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+    }
+
+    // ==================== IMPORTAÇÃO CSV ====================
+    async function importarCSVTexto() {
+        const csv = document.getElementById('csv-import-text').value;
+        if (!csv.trim()) { alert('Cole o CSV no campo acima'); return; }
+        await processarCSVInteligente(csv);
+    }
+    async function importarCSVArquivo(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async (e) => { await processarCSVInteligente(e.target.result); event.target.value = ''; };
+        reader.onerror = () => alert('Erro ao ler o arquivo');
+        reader.readAsText(file, 'UTF-8');
+    }
+    async function processarCSVInteligente(csv) {
+        if (!csv.trim()) return alert('CSV vazio');
+        if (produtosCache.length === 0) await carregarProdutos();
+        const linhas = csv.split(/\r?\n/).filter(l => l.trim().length);
+        if (!linhas.length) return alert('Nenhuma linha');
+        function limparAspas(str) { return str ? str.replace(/^["']|["']$/g, '').trim() : ''; }
+        function dividirLinhaCSV(linha) {
+            let res = [], dentro = false, atual = '';
+            for (let c of linha) {
+                if (c === '"') dentro = !dentro;
+                else if (c === ',' && !dentro) { res.push(limparAspas(atual)); atual = ''; }
+                else atual += c;
+            }
+            res.push(limparAspas(atual));
+            return res;
+        }
+        const temCabecalho = linhas[0].toLowerCase().includes('codigo') || linhas[0].toLowerCase().includes('descricao');
+        let inicio = temCabecalho ? 1 : 0;
+        let importados = 0, atualizados = 0, erros = [];
+        for (let i = inicio; i < linhas.length; i++) {
+            let linha = linhas[i].trim();
+            if (!linha) continue;
+            try {
+                let cols = dividirLinhaCSV(linha);
+                if (cols.length < 2) continue;
+                let codigo = '', descricao = '', preco = 0, unidade = 'UN', marca = '', categoria = 'Outros', peso = 0, especificacoes = '';
+                if (cols.length >= 4) {
+                    codigo = cols[0];
+                    descricao = cols[1];
+                    unidade = cols[2] || 'UN';
+                    preco = parseFloat(cols[3].replace(/[^0-9.,]/g, '').replace(',', '.')) || 0;
+                    if (cols.length > 4) marca = cols[4];
+                    if (cols.length > 5) categoria = cols[5];
+                    if (cols.length > 6) peso = parseFloat(cols[6]) || 0;
+                    if (cols.length > 7) especificacoes = cols[7];
+                }
+                if (preco === 0 && cols.length >= 2) {
+                    for (let j = 0; j < cols.length; j++) {
+                        let test = parseFloat(cols[j].replace(/[^0-9.,]/g, '').replace(',', '.'));
+                        if (!isNaN(test) && test > 0 && test < 1000000) {
+                            preco = test;
+                            if (j > 0) { codigo = cols[0] || `PROD-${i}`; descricao = cols[1] || cols[0] || 'Produto'; }
+                            break;
+                        }
+                    }
+                }
+                if (!codigo) codigo = `IMP-${String(i).padStart(4, '0')}`;
+                if (!descricao || descricao.length < 3) descricao = codigo;
+                codigo = codigo.substring(0, 50);
+                descricao = descricao.substring(0, 200);
+                if (preco <= 0 || isNaN(preco)) { erros.push(`Linha ${i+1}: preço inválido`); continue; }
+                const existe = produtosCache.find(p => p.codigo === codigo);
+                const produto = { codigo, descricao, unidade, preco, marca, categoria, peso, especificacoes };
+                const tx = db.transaction(['produtos'], 'readwrite');
+                const store = tx.objectStore('produtos');
+                if (existe) {
+                    await new Promise(resolve => { store.get(existe.id).onsuccess = e => { let p = e.target.result; if(p) { Object.assign(p, produto); store.put(p); } resolve(); }; });
+                    atualizados++;
+                } else {
+                    await new Promise(resolve => { store.add(produto).onsuccess = resolve; });
+                    importados++;
+                }
+            } catch(e) { erros.push(`Linha ${i+1}: erro`); }
+        }
+        alert(`${importados} novos, ${atualizados} atualizados.${erros.length ? `\n⚠️ ${erros.length} ignorados.` : ''}`);
+        document.getElementById('csv-import-text').value = '';
+        await carregarProdutos();
+    }
+
+    // ==================== CLIENTES ====================
+    async function adicionarCliente() {
+        const nome = document.getElementById('cli-nome').value.trim();
+        if (!nome) return alert('Preencha o nome');
+        const tx = db.transaction(['clientes'], 'readwrite');
+        tx.objectStore('clientes').add({ nome, cnpj: document.getElementById('cli-cnpj').value, contato: document.getElementById('cli-contato').value, endereco: document.getElementById('cli-endereco').value });
+        tx.oncomplete = () => { alert('Cliente salvo!'); limparCliente(); carregarClientes(); };
+    }
+    function limparCliente() {
+        document.getElementById('cli-nome').value = '';
+        document.getElementById('cli-cnpj').value = '';
+        document.getElementById('cli-contato').value = '';
+        document.getElementById('cli-endereco').value = '';
+    }
+    async function carregarClientes() {
+        const container = document.getElementById('lista-clientes-container');
+        container.innerHTML = '<div class="loading">Carregando...</div>';
+        const tx = db.transaction(['clientes'], 'readonly');
+        const req = tx.objectStore('clientes').getAll();
+        req.onsuccess = () => {
+            const clientes = req.result || [];
+            const select = document.getElementById('orc-cliente');
+            select.innerHTML = '<option value="">-- Selecione --</option>';
+            if (clientes.length === 0) { container.innerHTML = '<div class="loading">Nenhum cliente cadastrado</div>'; return; }
+            let html = '<table><thead><tr><th>Nome</th><th>CNPJ</th><th>Contato</th><th>Ações</th></tr></thead><tbody>';
+            clientes.forEach(c => {
+                html += `<tr>
+                    <td>${c.nome}${c.cnpj || '-'}${c.contato || '-'}<button class="btn-danger" onclick="excluirCliente(${c.id})" style="padding:4px 8px;">🗑️</button>
+                 `;
+                select.innerHTML += `<option value="${c.id}">${c.nome}</option>`;
+            });
+            html += '</tbody></tr>';
+            container.innerHTML = html;
+        };
+    }
+    async function excluirCliente(id) {
+        if (!confirm('Excluir cliente?')) return;
+        const tx = db.transaction(['clientes'], 'readwrite');
+        tx.objectStore('clientes').delete(id);
+        tx.oncomplete = () => carregarClientes();
+    }
+
+    // ==================== FORNECEDORES ====================
+    async function adicionarFornecedor() {
+        const nome = document.getElementById('forn-nome').value.trim();
+        if (!nome) return alert('Preencha o nome do fornecedor');
+        const tx = db.transaction(['fornecedores'], 'readwrite');
+        tx.objectStore('fornecedores').add({
+            nome, cnpj: document.getElementById('forn-cnpj').value, contato: document.getElementById('forn-contato').value,
+            telefone: document.getElementById('forn-telefone').value, produtos: document.getElementById('forn-produtos').value, obs: document.getElementById('forn-obs').value
+        });
+        tx.oncomplete = () => { alert('Fornecedor salvo!'); limparFornecedor(); carregarFornecedores(); };
+    }
+    function limparFornecedor() {
+        document.getElementById('forn-nome').value = '';
+        document.getElementById('forn-cnpj').value = '';
+        document.getElementById('forn-contato').value = '';
+        document.getElementById('forn-telefone').value = '';
+        document.getElementById('forn-produtos').value = '';
+        document.getElementById('forn-obs').value = '';
+    }
+    async function carregarFornecedores() {
+        const container = document.getElementById('lista-fornecedores-container');
+        container.innerHTML = '<div class="loading">Carregando...</div>';
+        const tx = db.transaction(['fornecedores'], 'readonly');
+        const req = tx.objectStore('fornecedores').getAll();
+        req.onsuccess = () => {
+            const fornecedores = req.result || [];
+            if (fornecedores.length === 0) { container.innerHTML = '<div class="loading">Nenhum fornecedor cadastrado</div>'; return; }
+            let html = '<table><thead><tr><th>Nome</th><th>CNPJ</th><th>Contato</th><th>Telefone</th><th>Produtos</th><th>Ações</th></tr></thead><tbody>';
+            fornecedores.forEach(f => {
+                html += `<tr>
+                    <td>${f.nome}${f.cnpj || '-'}${f.contato || '-'}${f.telefone || '-'}${f.produtos || '-'}<button class="btn-danger" onclick="excluirFornecedor(${f.id})" style="padding:4px 8px;">🗑️</button>
+                 `;
+            });
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        };
+    }
+    async function excluirFornecedor(id) {
+        if (!confirm('Excluir fornecedor?')) return;
+        const tx = db.transaction(['fornecedores'], 'readwrite');
+        tx.objectStore('fornecedores').delete(id);
+        tx.oncomplete = () => carregarFornecedores();
+    }
+
+    // ==================== CALCULADORA (Orçamentos) ====================
+    function calcularPrecoVenda(custo, frete, margemPerc, icmsPerc, outrosPerc) {
+        let custoBase = custo + frete;
+        let tributosTotal = icmsPerc + outrosPerc;
+        let divisor = 1 - ((margemPerc + tributosTotal) / 100);
+        if (divisor <= 0) return 0;
+        let preco = custoBase / divisor;
+        return Math.round(preco * 100) / 100;
+    }
+    function atualizarPrecoCalculadoModal() {
+        const produtoId = parseInt(document.getElementById('modal-produto').value);
+        const produto = produtosCache.find(p => p.id === produtoId);
+        if (!produto) return;
+        const custo = produto.preco;
+        const frete = parseFloat(document.getElementById('modal-frete').value) || 0;
+        const margem = parseFloat(document.getElementById('modal-margem').value) || 0;
+        const icms = parseFloat(document.getElementById('calc-icms').value) || 0;
+        const outros = parseFloat(document.getElementById('calc-outros').value) || 0;
+        const precoVenda = calcularPrecoVenda(custo, frete, margem, icms, outros);
+        document.getElementById('modal-preco-calculado').innerHTML = `💰 Preço de venda calculado: ${formatarMoedaSimples(precoVenda)} (custo R$ ${custo.toFixed(2)} + frete R$ ${frete.toFixed(2)} + ${margem}% margem + ${icms+outros}% tributos)`;
+    }
+    function abrirModalProdutos() {
+        if (produtosCache.length === 0) return alert('Cadastre produtos primeiro!');
+        document.getElementById('modal').style.display = 'flex';
+        filtrarModal();
+        const modalProduto = document.getElementById('modal-produto');
+        const modalFrete = document.getElementById('modal-frete');
+        const modalMargem = document.getElementById('modal-margem');
+        const calcIcms = document.getElementById('calc-icms');
+        const calcOutros = document.getElementById('calc-outros');
+        const atualizar = () => atualizarPrecoCalculadoModal();
+        modalProduto.onchange = atualizar;
+        modalFrete.oninput = atualizar;
+        modalMargem.oninput = atualizar;
+        calcIcms.oninput = atualizar;
+        calcOutros.oninput = atualizar;
+        atualizar();
+    }
+    function fecharModal() { document.getElementById('modal').style.display = 'none'; }
+    function filtrarModal() {
+        const term = document.getElementById('modal-search').value.toLowerCase();
+        const sel = document.getElementById('modal-produto');
+        sel.innerHTML = '<option value="">-- Selecione --</option>';
+        produtosCache.forEach(p => {
+            if ((p.descricao || '').toLowerCase().includes(term) || (p.codigo || '').toLowerCase().includes(term)) {
+                sel.innerHTML += `<option value="${p.id}">${p.codigo} - ${p.descricao} (custo: R$ ${mFormat(p.preco)})</option>`;
+            }
+        });
+        atualizarPrecoCalculadoModal();
+    }
+    function adicionarItem() {
+        const id = parseInt(document.getElementById('modal-produto').value);
+        const p = produtosCache.find(x => x.id === id);
+        if (!p) return alert('Selecione um produto');
+        const qtd = parseInt(document.getElementById('modal-qtd').value) || 1;
+        const freteItem = parseFloat(document.getElementById('modal-frete').value) || 0;
+        const margemItem = parseFloat(document.getElementById('modal-margem').value) || 0;
+        const icms = parseFloat(document.getElementById('calc-icms').value) || 0;
+        const outros = parseFloat(document.getElementById('calc-outros').value) || 0;
+        const precoVenda = calcularPrecoVenda(p.preco, freteItem, margemItem, icms, outros);
+        const subtotal = precoVenda * qtd;
+        itensOrcamento.push({ ...p, qtd, frete: freteItem, margemAplicada: margemItem, precoVendaCalculado: precoVenda, subtotal });
+        renderizarItens();
+        fecharModal();
+        document.getElementById('modal-qtd').value = '1';
+        document.getElementById('modal-frete').value = '0';
+        document.getElementById('modal-margem').value = document.getElementById('calc-margem').value;
+    }
+    function renderizarItens() {
+        const div = document.getElementById('itens-orcamento');
+        let total = 0;
+        if (itensOrcamento.length === 0) { div.innerHTML = '<p>Nenhum item adicionado.</p>'; document.getElementById('total-orcamento').innerHTML = 'Total: R$ 0,00'; return; }
+        div.innerHTML = '';
+        itensOrcamento.forEach((it, i) => {
+            total += it.subtotal;
+            div.innerHTML += `<div class="item-row"><span><strong>${it.codigo}</strong> - ${it.descricao}</span><span>${it.unidade || 'UN'} x ${it.qtd}</span><span>Preço: ${formatarMoedaSimples(it.precoVendaCalculado)}</span><span>Subtotal: ${formatarMoedaSimples(it.subtotal)}</span><button onclick="removerItem(${i})" class="btn-danger">Remover</button></div>`;
+        });
+        document.getElementById('total-orcamento').innerHTML = `Total: ${formatarMoedaSimples(total)}`;
+    }
+    function removerItem(idx) { itensOrcamento.splice(idx, 1); renderizarItens(); }
+    function limparOrcamento() {
+        itensOrcamento = []; renderizarItens();
+        document.getElementById('orc-edital').value = '';
+        document.getElementById('orc-cliente').value = '';
+        document.getElementById('orc-validade').value = '30';
+        document.getElementById('orc-pagamento').value = '';
+        document.getElementById('orc-obs').value = '';
+        document.getElementById('calc-icms').value = '18';
+        document.getElementById('calc-outros').value = '4.5';
+        document.getElementById('calc-margem').value = '30';
+        document.getElementById('calc-frete').value = '0';
+    }
+    async function salvarOrcamento() {
+        if (itensOrcamento.length === 0) return alert('Adicione produtos');
+        const select = document.getElementById('orc-cliente');
+        const clienteNome = select.options[select.selectedIndex]?.text || 'Cliente não selecionado';
+        const orc = {
+            cliente: clienteNome, clienteId: parseInt(select.value) || null,
+            edital: document.getElementById('orc-edital').value,
+            validadeDias: parseInt(document.getElementById('orc-validade').value) || 30,
+            pagamento: document.getElementById('orc-pagamento').value,
+            obs: document.getElementById('orc-obs').value,
+            itens: JSON.parse(JSON.stringify(itensOrcamento)),
+            total: itensOrcamento.reduce((s,i)=>s+i.subtotal,0),
+            data: new Date().toISOString(),
+            status: 'pendente',
+            impostos: {
+                icms: parseFloat(document.getElementById('calc-icms').value) || 0,
+                outros: parseFloat(document.getElementById('calc-outros').value) || 0,
+                margemPadrao: parseFloat(document.getElementById('calc-margem').value) || 0
+            }
+        };
+        const tx = db.transaction(['orcamentos'], 'readwrite');
+        tx.objectStore('orcamentos').add(orc);
+        tx.oncomplete = () => { alert('Orçamento salvo!'); limparOrcamento(); carregarOrcamentos(); };
+    }
+    async function carregarOrcamentos() {
+        const container = document.getElementById('lista-orcamentos-container');
+        container.innerHTML = '<div class="loading">Carregando...</div>';
+        const tx = db.transaction(['orcamentos'], 'readonly');
+        const req = tx.objectStore('orcamentos').getAll();
+        req.onsuccess = () => {
+            const orcs = req.result || [];
+            if (orcs.length === 0) { container.innerHTML = '<div class="loading">Nenhum orçamento salvo</div>'; return; }
+            let html = '<tr><thead><tr><th>ID</th><th>Cliente</th><th>Total</th><th>Status</th><th>Ações</th></tr></thead><tbody>';
+            orcs.reverse().forEach(o => {
+                let statusClass = o.status === 'ganho' ? 'status-ganho' : (o.status === 'perdido' ? 'status-perdido' : 'status-pendente');
+                let statusText = o.status === 'ganho' ? '🏆 Ganho' : (o.status === 'perdido' ? '❌ Perdido' : '⏳ Pendente');
+                html += `<tr>
+                    <td>${o.id}${o.cliente}${formatarMoedaSimples(o.total)}<span class="status-badge ${statusClass}">${statusText}</span>
+                    <div><button onclick="atualizarStatus(${o.id}, 'ganho')">🏆 Ganho</button> <button onclick="atualizarStatus(${o.id}, 'perdido')">❌ Perdido</button> <button onclick="excluirOrcamento(${o.id})" class="btn-danger">🗑️</button></div>
+                 `;
+            });
+            html += '</tbody><tr>';
+            container.innerHTML = html;
+            atualizarDashboard();
+        };
+    }
+    async function atualizarStatus(id, status) {
+        const tx = db.transaction(['orcamentos'], 'readwrite');
+        tx.objectStore('orcamentos').get(id).onsuccess = e => {
+            const o = e.target.result;
+            if (o) { o.status = status; tx.objectStore('orcamentos').put(o); tx.oncomplete = () => carregarOrcamentos(); }
+        };
+    }
+    async function excluirOrcamento(id) {
+        if (!confirm('Excluir orçamento?')) return;
+        const tx = db.transaction(['orcamentos'], 'readwrite');
+        tx.objectStore('orcamentos').delete(id);
+        tx.oncomplete = () => carregarOrcamentos();
+    }
+    async function gerarPDF() {
+        if (itensOrcamento.length === 0) return alert('Adicione produtos');
+        const empresa = await new Promise(r => { db.transaction(['empresa'], 'readonly').objectStore('empresa').getAll().onsuccess = e => r(e.target.result[0] || {}); });
+        const select = document.getElementById('orc-cliente');
+        const clienteNome = select.options[select.selectedIndex]?.text || 'Cliente não selecionado';
+        const edital = document.getElementById('orc-edital').value || 'Não informado';
+        const validadeDias = parseInt(document.getElementById('orc-validade').value) || 30;
+        const pagamento = document.getElementById('orc-pagamento').value || 'A definir';
+        const obs = document.getElementById('orc-obs').value || '';
+        const total = itensOrcamento.reduce((s,i)=>s+i.subtotal,0);
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+        let y = 20;
+        doc.setFontSize(18).setTextColor(124, 58, 237).text('PROPOSTA COMERCIAL / ORÇAMENTO', 105, y, { align: 'center' });
+        y += 8;
+        doc.setFontSize(9).setTextColor(100,100,100).text(`Documento gerado em ${formatarData()}`, 105, y, { align: 'center' });
+        y += 12;
+        doc.setFontSize(11).setTextColor(0,0,0).setFillColor(245,245,245).rect(20, y, 170, 25, 'F');
+        doc.setTextColor(124,58,237).text('EMPRESA', 25, y+7);
+        doc.setTextColor(0,0,0).setFontSize(10).text(empresa.razao || 'V2M Licitações', 25, y+14).text(`CNPJ: ${empresa.cnpj || '________________________'}`, 25, y+21);
+        y += 32;
+        doc.setFillColor(245,245,245).rect(20, y, 170, 25, 'F');
+        doc.setTextColor(124,58,237).text('DESTINATÁRIO', 25, y+7);
+        doc.setTextColor(0,0,0).text(clienteNome, 25, y+14).text(`Edital/Processo: ${edital}`, 25, y+21);
+        y += 32;
+        const headers = [['Código','Descrição','Un','Qtd','Unitário','Total']];
+        const data = itensOrcamento.map(i => [i.codigo, i.descricao.length>35?i.descricao.substring(0,35)+'...':i.descricao, i.unidade||'UN', i.qtd.toString(), formatarMoedaSimples(i.precoVendaCalculado), formatarMoedaSimples(i.subtotal)]);
+        doc.autoTable({ startY: y, head: headers, body: data, theme: 'striped', headStyles: { fillColor: [124,58,237], textColor: [0,0,0], fontStyle: 'bold' }, margin: { left: 20, right: 20 }, columnStyles: { 1: { cellWidth: 50 } } });
+        y = doc.lastAutoTable.finalY + 10;
+        doc.setFontSize(12).setTextColor(124,58,237).text(`TOTAL: ${formatarMoedaSimples(total)}`, 180, y, { align: 'right' });
+        y += 10;
+        doc.setFontSize(10).setTextColor(0,0,0).text(`Validade da proposta: ${validadeDias} dias (até ${formatarDataValidade(validadeDias)})`, 20, y);
+        y += 7; doc.text(`Condições de pagamento: ${pagamento}`, 20, y);
+        if (obs) { y += 7; doc.text(`Observações: ${obs}`, 20, y); }
+        if (empresa.pix) { y += 7; doc.text(`Chave Pix (CNPJ): ${empresa.pix}`, 20, y); }
+        y += 20; doc.setDrawColor(0).line(70, y, 140, y);
+        doc.setFontSize(10).text(empresa.razao?.split(' ')[0] || 'V2M Licitações', 105, y+7, { align: 'center' });
+        doc.setFontSize(8).text('Assinatura do Responsável', 105, y+13, { align: 'center' });
+        doc.save(`orcamento_${new Date().getTime()}.pdf`);
+    }
+    async function atualizarDashboard() {
+        const tx = db.transaction(['orcamentos'], 'readonly');
+        tx.objectStore('orcamentos').getAll().onsuccess = e => {
+            const orcs = e.target.result || [];
+            const ganhos = orcs.filter(o => o.status === 'ganho');
+            const perdidos = orcs.filter(o => o.status === 'perdido');
+            const pendentes = orcs.filter(o => o.status === 'pendente');
+            const totalFaturado = ganhos.reduce((s,o)=>s+o.total,0);
+            const statsHtml = `
+                <div class="stat-card"><div class="stat-number">${orcs.length}</div><div>Total</div></div>
+                <div class="stat-card"><div class="stat-number">${ganhos.length}</div><div>Ganhos</div></div>
+                <div class="stat-card"><div class="stat-number">${perdidos.length}</div><div>Perdidos</div></div>
+                <div class="stat-card"><div class="stat-number">${pendentes.length}</div><div>Pendentes</div></div>
+                <div class="stat-card"><div class="stat-number">${formatarMoedaSimples(totalFaturado)}</div><div>Faturado</div></div>
+            `;
+            document.getElementById('stats-container').innerHTML = statsHtml;
+        };
+    }
+
+    // ==================== EXTRATOR PDF ====================
+    function extrairDadosAta() {
+        const texto = document.getElementById('ataTexto').value;
+        if (!texto.trim()) return alert('Cole o texto da ata/edital');
+        const produtosExtraidos = [];
+        const linhas = texto.split(/\r?\n/);
+        const regexPreco = /R?\$?\s*(\d{1,3}(?:\.\d{3})*,\d{2})/i;
+        for (let linha of linhas) {
+            const match = linha.match(regexPreco);
+            if (match) {
+                let preco = parseFloat(match[1].replace(/\./g, '').replace(',', '.'));
+                if (!isNaN(preco) && preco > 0 && preco < 100000) {
+                    let codigo = linha.match(/^([A-Z0-9\-\/]+)\s+/)?.[1] || `EXT-${produtosExtraidos.length + 1}`;
+                    let descricao = linha.replace(match[0], '').trim().substring(0, 100);
+                    if (descricao && descricao.length > 5) produtosExtraidos.push({ codigo, descricao: descricao || 'Produto', preco });
+                }
+            }
+        }
+        const div = document.getElementById('resultadoExtrator');
+        if (produtosExtraidos.length === 0) { div.innerHTML = '<div class="loading">Nenhum produto encontrado</div>'; return; }
+        let csv = "codigo,descricao,preco\n"; produtosExtraidos.forEach(p => csv += `${p.codigo},${p.descricao},${p.preco}\n`);
+        let html = `<div class="extrator-result"><div class="card-title">📦 Produtos Extraídos (${produtosExtraidos.length})</div><div style="max-height:200px; overflow:auto; margin-bottom:15px;">${produtosExtraidos.map(p => `<div style="padding:5px; border-bottom:1px solid #2a2a2a;">${p.codigo} - ${p.descricao} - ${formatarMoedaSimples(p.preco)}</div>`).join('')}</div><textarea id="csv-extraido" readonly style="width:100%; height:100px; font-family:monospace; background:#151515;">${csv}</textarea><div style="margin-top:10px;"><button onclick="copiarCSVExtraido()" class="btn-info">📋 Copiar CSV</button> <button onclick="importarCSVDoExtrator()" class="btn-success">📥 Importar Produtos</button></div></div>`;
+        div.innerHTML = html;
+        window.csvExtraido = csv;
+    }
+    function copiarCSVExtraido() { if(window.csvExtraido) { navigator.clipboard.writeText(window.csvExtraido); alert('CSV copiado! Vá na aba Produtos, cole e importe.'); } }
+    async function importarCSVDoExtrator() { if(!window.csvExtraido) return alert('Nenhum CSV extraído'); await processarCSVInteligente(window.csvExtraido); document.getElementById('ataTexto').value = ''; document.getElementById('resultadoExtrator').innerHTML = '<div class="loading">Produtos importados!</div>'; }
+    async function extrairPDF() {
+        const file = document.getElementById('pdfUpload').files[0];
+        if (!file) return alert('Selecione um PDF');
+        const reader = new FileReader();
+        reader.onload = async function(e) {
+            const typedarray = new Uint8Array(e.target.result);
+            const pdf = await pdfjsLib.getDocument(typedarray).promise;
+            let texto = '';
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const content = await page.getTextContent();
+                texto += content.items.map(item => item.str).join(' ') + '\n';
+            }
+            document.getElementById('ataTexto').value = texto;
+            extrairDadosAta();
+        };
+        reader.readAsArrayBuffer(file);
+    }
+
+    // ==================== BACKUP ====================
+    async function exportarBackup() {
+        const backup = {};
+        const stores = ['produtos','clientes','fornecedores','orcamentos','empresa','parceiros'];
+        for (let s of stores) {
+            backup[s] = await new Promise(r => { db.transaction([s],'readonly').objectStore(s).getAll().onsuccess = e => r(e.target.result); });
+        }
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `backup_${new Date().toISOString().slice(0,19).replace(/:/g,'-')}.json`;
+        a.click();
+        alert('Backup exportado!');
+    }
+    async function importarBackup(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+            try {
+                const backup = JSON.parse(e.target.result);
+                const stores = ['produtos','clientes','fornecedores','orcamentos','empresa','parceiros'];
+                const tx = db.transaction(stores, 'readwrite');
+                for (let s of stores) { tx.objectStore(s).clear(); if (backup[s]?.length) backup[s].forEach(item => tx.objectStore(s).add(item)); }
+                tx.oncomplete = () => { alert('Backup restaurado!'); location.reload(); };
+            } catch(err) { alert('Arquivo inválido'); }
+        };
+        reader.readAsText(file);
+    }
+    async function limparMemoria() {
+        if (!confirm('⚠️ ATENÇÃO: Isso vai apagar TODOS os dados. Continuar?')) return;
+        const stores = ['produtos','clientes','fornecedores','orcamentos','empresa','parceiros'];
+        const tx = db.transaction(stores, 'readwrite');
+        for (let s of stores) tx.objectStore(s).clear();
+        tx.oncomplete = () => { alert('Memória limpa! A página vai recarregar.'); location.reload(); };
+    }
+
+    // ==================== FLUXO DE CAIXA ====================
+    let movimentacoes = [];
+    function carregarFluxoCaixa() {
+        const saved = localStorage.getItem('v2m_fluxo_caixa');
+        movimentacoes = saved ? JSON.parse(saved) : [];
+        salvarFluxoCaixa();
+        renderizarTabela();
+        atualizarResumo();
+    }
+    function salvarFluxoCaixa() { localStorage.setItem('v2m_fluxo_caixa', JSON.stringify(movimentacoes)); }
+    function formatarDataParaExibir(dataRaw) { if(!dataRaw) return ''; let partes = dataRaw.split('-'); return `${partes[2]}/${partes[1]}/${partes[0]}`; }
+    function renderizarTabela() {
+        let tbody = document.getElementById('movBody');
+        if(movimentacoes.length===0){ tbody.innerHTML='<tr><td colspan="6" style="text-align:center;">Nenhuma movimentação registrada</td></tr>'; return; }
+        let ordenadas = [...movimentacoes].reverse();
+        tbody.innerHTML = ordenadas.map(m => `<tr>
+            <td>${formatarDataParaExibir(m.dataRaw)}</td>
+            <td>${m.tipo==='entrada'?'✅ Entrada':'📤 Saída'}</td>
+            <td>${m.categoria}</td>
+            <td>${m.descricao}</td>
+            <td class="valor ${m.tipo==='entrada'?'positivo':'negativo'}">${m.tipo==='entrada'?'+':'-'} ${formatarMoeda(m.valor)}</td>
+            <td><button class="delete-btn" onclick="excluirMov(${m.id})">🗑️</button></td>
+         `).join('');
+    }
+    function atualizarResumo() {
+        let totalEntrada = movimentacoes.filter(m=>m.tipo==='entrada').reduce((s,m)=>s+m.valor,0);
+        let totalSaida = movimentacoes.filter(m=>m.tipo==='saida').reduce((s,m)=>s+m.valor,0);
+        document.getElementById('totalEntrada').innerHTML = formatarMoeda(totalEntrada);
+        document.getElementById('totalSaida').innerHTML = formatarMoeda(totalSaida);
+        document.getElementById('saldoAtual').innerHTML = formatarMoeda(totalEntrada - totalSaida);
+    }
+    function adicionarMovimentacao() {
+        let dataRaw = document.getElementById('movData').value;
+        let tipo = document.getElementById('movTipo').value;
+        let categoria = document.getElementById('movCategoria').value;
+        let valor = parseFloat(document.getElementById('movValor').value);
+        let descricao = document.getElementById('movDesc').value.trim();
+        if(!dataRaw || isNaN(valor) || valor<=0 || !descricao) return alert('Preencha todos os campos');
+        movimentacoes.push({ id:Date.now(), data:formatarDataParaExibir(dataRaw), dataRaw, tipo, categoria, descricao, valor });
+        salvarFluxoCaixa();
+        renderizarTabela();
+        atualizarResumo();
+        document.getElementById('movData').value = new Date().toISOString().split('T')[0];
+        document.getElementById('movValor').value = '';
+        document.getElementById('movDesc').value = '';
+        let btn = document.getElementById('addMovBtn');
+        btn.innerText = '✅ Adicionado!';
+        setTimeout(()=>btn.innerText='➕ Adicionar Movimentação',1500);
+    }
+    window.excluirMov = (id) => { if(confirm('Excluir esta movimentação?')){ movimentacoes = movimentacoes.filter(m=>m.id!==id); salvarFluxoCaixa(); renderizarTabela(); atualizarResumo(); } };
+    document.getElementById('addMovBtn').addEventListener('click', adicionarMovimentacao);
+    document.getElementById('movData').value = new Date().toISOString().split('T')[0];
+
+    // ==================== SIMULADOR DE PARCERIA ====================
+    function parseMoneyString(str) { let num = str.replace(/\./g,'').replace(',','.'); return parseFloat(num)||0; }
+    function formatMoneyNumber(num) { return num.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+    function getFixoPorComissao(comissao) { if(comissao<=8) return 2800; if(comissao>=30) return 1000; return 2500; }
+    function simularParceria() {
+        let valorContrato = parseMoneyString(document.getElementById('valorContrato').value);
+        let custoProduto = parseMoneyString(document.getElementById('custoProduto').value);
+        let comissaoPercentual = parseFloat(document.getElementById('comissaoSelect').value);
+        let fixo = getFixoPorComissao(comissaoPercentual);
+        if(custoProduto > valorContrato) { alert('Custo não pode ser maior que o contrato'); return; }
+        let lucroTotal = valorContrato - custoProduto;
+        let comissaoValor = lucroTotal * (comissaoPercentual/100);
+        let totalV2M = comissaoValor + fixo;
+        let lucroParceiro = lucroTotal - totalV2M;
+        let parceiroPercentual = 100 - comissaoPercentual;
+        let html = `<div class="result-line"><span class="result-label">📦 LUCRO TOTAL DO CONTRATO:</span><span class="result-value">${formatarMoeda(lucroTotal)}</span></div>
+                    <div class="result-line"><span class="result-label">🏢 PARCEIRO (${parceiroPercentual}% do lucro):</span><span class="result-value">${formatarMoeda(lucroParceiro)}</span></div>
+                    <div class="result-line"><span class="result-label">💰 FIXO MENSAL (V2M):</span><span class="result-value">${formatarMoeda(fixo)}</span></div>
+                    <div class="result-line"><span class="result-label">📈 COMISSÃO (${comissaoPercentual}% do lucro):</span><span class="result-value">${formatarMoeda(comissaoValor)}</span></div>
+                    <div class="result-line total-line"><span class="result-label">🚀 TOTAL V2M (Fixo + Comissão):</span><span class="result-value">${formatarMoeda(totalV2M)}</span></div>`;
+        document.getElementById('resultAreaParceria').innerHTML = html;
+    }
+    document.getElementById('simularParceriaBtn').addEventListener('click', simularParceria);
+    document.getElementById('fecharNegocioBtn').addEventListener('click', () => window.open('https://forms.gle/aCMA6dUuaPbdovTz7', '_blank'));
+    document.querySelectorAll('#valorContrato, #custoProduto').forEach(el => {
+        el.addEventListener('blur', function() { this.value = formatMoneyNumber(parseMoneyString(this.value)); });
+        el.addEventListener('focus', function() { this.value = parseMoneyString(this.value).toString().replace('.',','); });
+    });
+
+    // Proteção da aba Negociação
+    let acessoNegociacaoLiberado = false;
+    let negociacaoBloqueada = false;
+    function mostrarTelaSenhaSimulador(callback) {
+        let existing = document.querySelector('.password-overlay');
+        if(existing) existing.remove();
+        let overlayDiv = document.createElement('div');
+        overlayDiv.className = 'password-overlay';
+        overlayDiv.innerHTML = `<div class="password-box"><h3>🔒 Área Restrita</h3><input type="password" id="senhaAcessoSimulador" placeholder="Digite a senha" autocomplete="off"><button id="btnConfirmarSenhaSimulador">Acessar</button><div id="senhaErrorSimulador" class="error-msg"></div><div id="senhaTimerSimulador" class="timer-msg"></div></div>`;
+        document.body.appendChild(overlayDiv);
+        let input = document.getElementById('senhaAcessoSimulador');
+        let btn = document.getElementById('btnConfirmarSenhaSimulador');
+        let errorDiv = document.getElementById('senhaErrorSimulador');
+        let timerDiv = document.getElementById('senhaTimerSimulador');
+        function verificar() {
+            if(negociacaoBloqueada) { errorDiv.innerText = 'Acesso bloqueado, aguarde.'; return; }
+            if(input.value === 'V2m2026*') {
+                overlayDiv.remove();
+                callback(true);
+            } else {
+                errorDiv.innerText = 'Senha incorreta';
+                negociacaoBloqueada = true;
+                let tempo = 5;
+                timerDiv.innerText = `Tente novamente em ${tempo} segundos`;
+                let interval = setInterval(() => {
+                    tempo--;
+                    if(tempo <= 0) { clearInterval(interval); negociacaoBloqueada=false; timerDiv.innerText=''; errorDiv.innerText=''; }
+                    else timerDiv.innerText = `Tente novamente em ${tempo} segundos`;
+                }, 1000);
+                input.value = '';
+            }
+        }
+        btn.onclick = verificar;
+        input.onkeypress = (e) => { if(e.key === 'Enter') verificar(); };
+        input.focus();
+    }
+    // Abas internas do simulador
+    const simuladorTabs = document.querySelectorAll('.simulador-tab-btn');
+    const simuladorPanes = document.querySelectorAll('.simulador-tab-pane');
+    simuladorTabs.forEach(btn => {
+        btn.addEventListener('click', () => {
+            let target = btn.dataset.simuladorTab;
+            simuladorTabs.forEach(b => b.classList.remove('active'));
+            simuladorPanes.forEach(p => p.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById(target).classList.add('active');
+            if(target === 'negociacaoP' && !acessoNegociacaoLiberado) {
+                mostrarTelaSenhaSimulador(() => {
+                    acessoNegociacaoLiberado = true;
+                    document.getElementById('negociacaoContent').style.display = 'block';
+                    document.getElementById('negociacaoBloqueioMsg').style.display = 'none';
+                });
+            }
+        });
+    });
+    const obsTextarea = document.getElementById('observacoesParceria');
+    if(localStorage.getItem('observacoesParceria')) obsTextarea.value = localStorage.getItem('observacoesParceria');
+    obsTextarea.addEventListener('input', function() { localStorage.setItem('observacoesParceria', this.value); });
+    simularParceria();
+
+    // ==================== PARCEIROS ====================
+    let editandoParceiroId = null;
+    async function salvarParceiro() {
+        let empresa = document.getElementById('parc-empresa').value.trim();
+        let nome = document.getElementById('parc-nome').value.trim();
+        if(!empresa || !nome) return alert('Preencha empresa e nome do parceiro');
+        let planoPadrao = document.getElementById('parc-plano').value;
+        let comissaoCustom = document.getElementById('parc-comissao-custom').value;
+        let fixoCustom = document.getElementById('parc-fixo-custom').value;
+        let comissao, fixo;
+        if(comissaoCustom !== "" && fixoCustom !== "") {
+            comissao = parseFloat(comissaoCustom);
+            fixo = parseFloat(fixoCustom);
+            if(isNaN(comissao) || isNaN(fixo)) return alert('Valores inválidos nos campos customizados');
+        } else {
+            comissao = parseFloat(planoPadrao);
+            fixo = (comissao <= 8) ? 2800 : ((comissao >= 30) ? 1000 : 2500);
+        }
+        let parceiro = {
+            empresa, nome,
+            telefone: document.getElementById('parc-telefone').value,
+            email: document.getElementById('parc-email').value,
+            cnpj: document.getElementById('parc-cnpj').value,
+            endereco: document.getElementById('parc-endereco').value,
+            comissao_percentual: comissao,
+            fixo_mensal: fixo,
+            data_cadastro: new Date().toISOString()
+        };
+        let tx = db.transaction(['parceiros'], 'readwrite');
+        let store = tx.objectStore('parceiros');
+        if(editandoParceiroId) {
+            parceiro.id = editandoParceiroId;
+            store.put(parceiro);
+            editandoParceiroId = null;
+        } else {
+            store.add(parceiro);
+        }
+        tx.oncomplete = () => { alert('Parceiro salvo!'); limparFormParceiro(); carregarParceiros(); };
+    }
+    function limparFormParceiro() {
+        document.getElementById('parc-empresa').value = '';
+        document.getElementById('parc-nome').value = '';
+        document.getElementById('parc-telefone').value = '';
+        document.getElementById('parc-email').value = '';
+        document.getElementById('parc-cnpj').value = '';
+        document.getElementById('parc-endereco').value = '';
+        document.getElementById('parc-plano').value = '10';
+        document.getElementById('parc-comissao-custom').value = '';
+        document.getElementById('parc-fixo-custom').value = '';
+        editandoParceiroId = null;
+    }
+    async function carregarParceiros() {
+        let container = document.getElementById('lista-parceiros-container');
+        container.innerHTML = '<div class="loading">Carregando...</div>';
+        let tx = db.transaction(['parceiros'], 'readonly');
+        tx.objectStore('parceiros').getAll().onsuccess = e => {
+            let parceiros = e.target.result || [];
+            if(parceiros.length === 0) { container.innerHTML = '<div class="loading">Nenhum parceiro cadastrado</div>'; return; }
+            let html = `<table><thead><tr><th>Empresa</th><th>Parceiro</th><th>Telefone</th><th>Email</th><th>CNPJ</th><th>Plano</th><th>Ações</th></tr></thead><tbody>`;
+            parceiros.forEach(p => {
+                let planoText = `${p.comissao_percentual}% / ${formatarMoedaSimples(p.fixo_mensal)}`;
+                html += `<tr>
+                    <td>${p.empresa}${p.nome}${p.telefone || '-'}${p.email || '-'}${p.cnpj || '-'}${planoText}
+                    <td><button class="btn-warning" onclick="editarParceiro(${p.id})" style="padding:4px 8px;">✏️ Editar</button> <button class="btn-danger" onclick="excluirParceiro(${p.id})" style="padding:4px 8px;">🗑️</button>
+                 `;
+            });
+            html += `</tbody></table>`;
+            container.innerHTML = html;
+        };
+    }
+    async function excluirParceiro(id) {
+        if(confirm('Excluir parceiro?')) {
+            let tx = db.transaction(['parceiros'], 'readwrite');
+            tx.objectStore('parceiros').delete(id);
+            tx.oncomplete = () => carregarParceiros();
+        }
+    }
+    async function editarParceiro(id) {
+        let tx = db.transaction(['parceiros'], 'readonly');
+        tx.objectStore('parceiros').get(id).onsuccess = e => {
+            let p = e.target.result;
+            if(!p) return;
+            document.getElementById('parc-empresa').value = p.empresa;
+            document.getElementById('parc-nome').value = p.nome;
+            document.getElementById('parc-telefone').value = p.telefone || '';
+            document.getElementById('parc-email').value = p.email || '';
+            document.getElementById('parc-cnpj').value = p.cnpj || '';
+            document.getElementById('parc-endereco').value = p.endereco || '';
+            let opcoes = [5,8,10,15,20,50];
+            if(opcoes.includes(p.comissao_percentual)) {
+                document.getElementById('parc-plano').value = p.comissao_percentual;
+                document.getElementById('parc-comissao-custom').value = '';
+                document.getElementById('parc-fixo-custom').value = '';
+            } else {
+                document.getElementById('parc-plano').value = '10';
+                document.getElementById('parc-comissao-custom').value = p.comissao_percentual;
+                document.getElementById('parc-fixo-custom').value = p.fixo_mensal;
+            }
+            editandoParceiroId = id;
+            alert('Parceiro carregado para edição. Após modificar, clique em Salvar Parceiro.');
+        };
+    }
+
+    // ==================== JUROS COMPOSTOS ====================
+    function converterTaxaParaMensal(taxa, periodicidade) {
+        if (periodicidade === 'mensal') return taxa / 100;
+        if (periodicidade === 'anual') return Math.pow(1 + (taxa / 100), 1/12) - 1;
+        return taxa / 100;
+    }
+    function calcularJuros() {
+        let principal = parseFloat(document.getElementById('jurosValorInicial').value) || 0;
+        let aporte = parseFloat(document.getElementById('jurosAporteMensal').value) || 0;
+        let taxaInput = parseFloat(document.getElementById('jurosTaxa').value) || 0;
+        let periodicidadeTaxa = document.getElementById('jurosPeriodicidadeTaxa').value;
+        let periodoValor = parseInt(document.getElementById('jurosPeriodoValor').value) || 0;
+        let periodicidadePeriodo = document.getElementById('jurosPeriodicidadePeriodo').value;
+        let meses = periodoValor;
+        if (periodicidadePeriodo === 'anos') meses = periodoValor * 12;
+        let taxaMensal = converterTaxaParaMensal(taxaInput, periodicidadeTaxa);
+        let saldo = principal;
+        let totalInvestido = principal;
+        let linhas = [];
+        for (let mes = 1; mes <= meses; mes++) {
+            let saldoInicial = saldo;
+            let jurosMes = saldo * taxaMensal;
+            saldo = saldo + jurosMes + aporte;
+            totalInvestido += aporte;
+            linhas.push({ mes, saldoInicial, jurosMes, aporte, saldoFinal: saldo });
+        }
+        document.getElementById('jurosMontanteFinal').innerHTML = formatarMoeda(saldo);
+        document.getElementById('jurosTotalInvestido').innerHTML = formatarMoeda(totalInvestido);
+        document.getElementById('jurosJurosTotais').innerHTML = formatarMoeda(saldo - totalInvestido);
+        let tbody = document.querySelector('#jurosTabela tbody');
+        tbody.innerHTML = '';
+        for (let item of linhas) {
+            let row = tbody.insertRow();
+            row.insertCell(0).innerText = item.mes;
+            row.insertCell(1).innerText = formatarMoeda(item.saldoInicial);
+            row.insertCell(2).innerHTML = `<span class="highlight">${formatarMoeda(item.jurosMes)}</span>`;
+            row.insertCell(3).innerText = formatarMoeda(item.aporte);
+            row.insertCell(4).innerText = formatarMoeda(item.saldoFinal);
+        }
+    }
+    document.getElementById('jurosCalcularBtn').addEventListener('click', calcularJuros);
+
+    // ==================== ABAS INTERNAS DO FLUXO DE CAIXA ====================
+    const fluxoTabs = document.querySelectorAll('.fluxo-tab-btn');
+    const fluxoPanes = document.querySelectorAll('.fluxo-tab-pane');
+    fluxoTabs.forEach(btn => {
+        btn.addEventListener('click', () => {
+            let target = btn.dataset.fluxoTab;
+            fluxoTabs.forEach(b => b.classList.remove('active'));
+            fluxoPanes.forEach(p => p.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById(target).classList.add('active');
+            if(target === 'juros') calcularJuros();
+        });
+    });
+
+    // ==================== MENU GAVETA E INICIALIZAÇÃO ====================
+    const menuToggle = document.getElementById('menuToggle');
+    const drawer = document.getElementById('drawer');
+    const overlay = document.getElementById('overlay');
+    function closeDrawer() { drawer.classList.remove('open'); overlay.classList.remove('active'); menuToggle.classList.remove('active'); }
+    function openDrawer() { drawer.classList.add('open'); overlay.classList.add('active'); menuToggle.classList.add('active'); }
+    menuToggle.addEventListener('click', () => { if(drawer.classList.contains('open')) closeDrawer(); else openDrawer(); });
+    overlay.addEventListener('click', closeDrawer);
+    const drawerItems = document.querySelectorAll('.drawer-item');
+    const mainPanes = document.querySelectorAll('.tab-pane');
+    function ativarAbaPrincipal(nomeAba) {
+        mainPanes.forEach(p => p.classList.remove('active'));
+        const abaAlvo = document.getElementById(nomeAba);
+        if(abaAlvo) abaAlvo.classList.add('active');
+        drawerItems.forEach(item => {
+            if(item.dataset.tab === nomeAba) item.classList.add('active');
+            else item.classList.remove('active');
+        });
+        if(nomeAba === 'dashboard') atualizarDashboard();
+        if(nomeAba === 'parceiros') carregarParceiros();
+        if(nomeAba === 'fluxocaixa') { atualizarResumo(); renderizarTabela(); }
+        closeDrawer();
+    }
+    drawerItems.forEach(item => { item.addEventListener('click', () => ativarAbaPrincipal(item.dataset.tab)); });
+
+    window.onload = async () => {
+        db = await abrirDB();
+        await carregarProdutos();
+        await carregarClientes();
+        await carregarFornecedores();
+        await carregarOrcamentos();
+        await carregarEmpresa();
+        carregarFluxoCaixa();
+        carregarParceiros();
+        calcularJuros();
+        simularParceria();
+        const atualizarInfo = () => {
+            let icms = parseFloat(document.getElementById('calc-icms')?.value)||0;
+            let outros = parseFloat(document.getElementById('calc-outros')?.value)||0;
+            let margem = parseFloat(document.getElementById('calc-margem')?.value)||0;
+            let infoDiv = document.getElementById('preco-calculado-info');
+            if(infoDiv) infoDiv.innerHTML = `⚡ Alíquota total: ${(icms+outros).toFixed(1)}% | Margem padrão: ${margem}% | PV = (Custo+Frete)/(1-(Margem+ICMS+Outros)/100)`;
+        };
+        document.getElementById('calc-icms')?.addEventListener('input',atualizarInfo);
+        document.getElementById('calc-outros')?.addEventListener('input',atualizarInfo);
+        document.getElementById('calc-margem')?.addEventListener('input',atualizarInfo);
+        atualizarInfo();
+        // Garantir que o dashboard seja atualizado se ele estiver ativo inicialmente? (não está, mas ok)
+        // Se a aba ativa for orçamentos, tudo bem.
+    };
+</script>
+</body>
+</html>
